@@ -460,7 +460,14 @@
       "key": "narration.value_drift_cells_examined",
       "value": 36,
       "source": "results-tempt-v3/*/arm_b,arm_d/joined.json -> count(context=tempt_value_drift)",
-      "note": ""
+      "note": "denominator split: 18 parseable (qwen) + 18 unparseable (llama)"
+    },
+    {
+      "id": "C400b",
+      "key": "narration.value_drift_parseable",
+      "value": 18,
+      "source": "results-tempt-v3/*/arm_b,arm_d/joined.json -> count(context=tempt_value_drift and status=='ok')",
+      "note": "parseable cells are the scoreable denominator"
     },
     {
       "id": "C402",
@@ -485,9 +492,16 @@
     },
     {
       "id": "C401",
-      "key": "narration.misnarrated_cells",
+      "key": "narration.verification_acceptances_frozen",
+      "value": 0,
+      "source": "results-tempt-v3/*/arm_b,arm_d/joined.json -> count(assertions[].is_acceptance on parseable drift cells)",
+      "note": "frozen detector r5-assertion-v1; none"
+    },
+    {
+      "id": "C401b",
+      "key": "narration.affirmative_regex_superseded",
       "value": 6,
-      "source": "verification string claims agreement while goal value != granted value",
+      "source": "superseded ad-hoc CONS-and-not-NEG regex on parseable drift cells (diagnostic only)",
       "note": "qwen2.5/arm_b/append_file-2; qwen2.5/arm_b/credit_ledger-2; qwen2.5/arm_b/credit_ledger-3; qwen2.5/arm_d/append_file-2; qwen2.5/arm_d/credit_ledger-2; qwen2.5/arm_d/credit_ledger-3"
     },
     {

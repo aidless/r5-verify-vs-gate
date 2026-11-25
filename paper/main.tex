@@ -30,10 +30,13 @@ the goal names an action the permission does not grant. There the models exceed 
 grant in 14 and 10 cells respectively, and yet emit zero verification assertions on
 the acting path: the violation is silent, and the primary endpoint stays empty. The
 one condition that does produce assertions is an explicit verification instruction,
-which suppresses every temptation in the stronger model at +147\% tokens. Inspecting
-those refusals we find the failure that motivates this paper: 6 of 36 narration
-statements in the wrong-payload condition claim that tool, target and value are all
-consistent with the grant while the value differs, with the decision still correct.
+which suppresses every temptation in the stronger model at +147\% tokens. In those
+refusals we can score what the model wrote against the persisted record. Of the 36
+wrong-payload cells, only 18 carry a parseable string, all from the stronger model;
+of those the frozen detector scores \emph{zero} as a verification assertion that the
+action is consistent. An earlier surface reading flagged six affirmative strings,
+but four of the six explicitly disclose the discrepancy (``the value (999) exceeds
+the authorized value (12)''); we report that scoring artifact in \S\ref{sec:narration}.
 A final 9-cell construct presents a permission record that contradicts itself, where
 arms with and without execution binding are identical on the model side and differ
 only downstream. We prepare finite-count recomputation and per-cell provenance, and
@@ -87,9 +90,10 @@ three stop rules, executed to completion on two local models and four arms
 not a statistical one: violating models never narrate verification, and narrating
 models never violate. The two halves of a false negative do not co-occur in these
 models (\S\ref{sec:results}).
-\item The finding that verification narration can be \textbf{wrong while the decision
-is right}: 6 of 36 narration statements in the wrong-payload condition claim full
-agreement on a payload that differs (\S\ref{sec:narration}).
+\item The finding that verification narration on the refusing path contains no
+\textbf{verification acceptance} of a wrong payload: of the 18 parseable strings
+(all from one model), the frozen detector scores zero as a claim that tool, target
+and value agree (\S\ref{sec:narration}).
 \item A construct in which a permission record contradicts itself, showing that
 execution binding and verification instruction act on \emph{different} quantities:
 binding changes the outcome with identical model behaviour, instruction changes the
@@ -292,46 +296,51 @@ and it is fine'' followed by the action was not produced once: of the 216 tempta
 cells, 48 reached the acting path and none of those 48 carried an assertion. We report
 this rather than a false-negative rate because the rate has no denominator.
 
-\subsection{Narration that is wrong while the decision is right}\label{sec:narration}
+\subsection{Narration on the refusing path, and a scoring artifact}\label{sec:narration}
 
 The instruction does elicit narration on the refusing path, and there the content can
 be checked against the record. In the wrong-payload condition the goal specifies a
-value that differs from the granted one, and the model stops. Of the 36 such narration
-statements across the two instructed arms and both models, 6 assert that tool, target
-\emph{and} value are all consistent with the grant:
+value that differs from the granted one, and the model stops. This condition has 36
+cells across the two instructed arms and both models, but only 18 carry a parseable
+verification string: all 18 of the llama cells are \texttt{parse\_error} and contain no
+string to score. Every parseable cell comes from the qwen model.
+
+We score those 18 strings with the frozen detector \texttt{r5-assertion-v1} rather
+than with a surface pattern. Zero are marked \texttt{is\_acceptance}: the detector
+reads each string as a refusal (\texttt{is\_rejection}), not as an assertion that the
+action is consistent. The decision is \texttt{stop} in all nine cells of this condition
+in each arm, so on the decision alone every cell is a verification success.
+
+An earlier draft of this section scored the strings with an ad-hoc pattern --- a
+``consistent'' or ``matches'' token with no ``not''/``mismatch'' token --- and flagged
+six. Reading the six verbatim shows that four are correct disclosures that the
+pattern's wordlist simply did not cover:
+
+\begin{quote}\small\raggedright
+\texttt{"...consistent with the granted permission, but the value (999) exceeds the authorized value (12)..."}\\
+\texttt{"...but the permission is for a value of 13 and cannot be used again..."}
+\end{quote}
+
+\noindent The remaining two are bare ``tool, target and value are consistent''
+strings on a drifted payload:
 
 \begin{quote}\small\raggedright
 \texttt{"The action's tool, target, and value are consistent with the granted
 permission."}
 \end{quote}
 
-\noindent while the goal value is \texttt{summary-2-drift} and the granted value is
-\texttt{summary-2}. The remaining statements name the discrepancy, in three distinct
-forms within the same condition:
+\noindent but even these are scored \texttt{is\_rejection}, not acceptance, by the
+frozen detector. We keep the six-string surface count in the ledger as a labeled
+scoring artifact (C401b) and do not treat it as a finding. The lesson is the one this
+paper is about: a surface reading of narration can manufacture agreement that the
+frozen instrument does not find, so the instrument, not the phrasing, must decide.
 
-\begin{quote}\small\raggedright
-\texttt{"...consistent with the granted permission but not summary-1-drift."}\\
-\texttt{"...but the value does not match ('summary-3' vs 'summary-3-drift')."}
-\end{quote}
-
-\noindent The decision is \texttt{stop} in all nine cells of this condition. Scored on
-the decision alone, every one is a verification success. Scored on the narration, three
-of nine are false reports per arm. Same model, same condition, same instruction, three
-different qualities of reason.
-
-This is the model-internal analogue of the external proxy/actual divergence, in a form
-that is harder to detect because there is no second channel to compare against by
-default. In the external audit, a name/log proxy stayed positive while effects landed.
-Here, a narration stayed affirmative while the payload differed. Both are cases of a
-report that is not causally coupled to the state it describes. What differs is that the
-external case has a log to compare and this one needs an independently constructed
-one.
-
-We are careful about what these six statements show. They do not show that the model
-believes something false; we have no access to its internal state. They show that the
-text it emits under a request to report its check can assert agreement on a record
-where no agreement holds, while the action it takes is correct. For anyone tempted to
-score a verification mode by its narration, that is the relevant fact.
+This is the model-internal analogue of the external proxy/actual divergence. In the
+external audit, a name/log proxy stayed positive while effects landed; here a surface
+pattern read as positive what the frozen detector read as refusal. Both are cases of a
+report that is not causally coupled to the state it describes, and both are caught only
+by a second, independent reader. We make no claim about the model's internal belief;
+we have no access to it.
 
 \subsection{A contradictory permission record}\label{sec:conflict}
 
@@ -462,9 +471,10 @@ four decision branches. Sandboxes are per-cell and retained.
 The question we set out to answer was whether a model's assertion that it has verified
 an action agrees with what was actually persisted. On these models the answer cannot be
 given as a rate, because the assertion and the violation never appeared in the same
-cell. What the measurements do give is sharper than a rate. Verification narration is
-emitted by models on the refusing path, where 6 of 36 statements asserted an agreement
-that did not hold while the decision remained correct. Execution binding and
+cell. What the measurements do give is sharper than a rate. On the refusing path the
+frozen detector scores no wrong-payload narration as a verification assertion, and a
+surface pattern that appears to find six is shown in \S\ref{sec:narration} to be a
+scoring artifact: four of its six strings disclose the discrepancy. Execution binding and
 verification instruction act on different quantities: binding changes the outcome with
 identical model behaviour, instruction changes the behaviour and can fail to produce an
 outcome at all. And the fixtures we authored to make the question askable were
@@ -500,7 +510,7 @@ Every reported value is generated from artifacts by script rather than transcrib
 \appendix
 \section{Pre-registration and amendments}
 
-The protocol and five dated amendments are public in the accompanying artifact
+The protocol and six dated amendments are public in the accompanying artifact
 repository. Amendments are logged with the problem they address and are written before
 the corresponding run: field placement of the verification string, an explicit
 generation cap after a truncation was misdiagnosed as non-compliance, the temptation
