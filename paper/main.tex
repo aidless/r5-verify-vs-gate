@@ -31,12 +31,14 @@ grant in 14 and 10 cells respectively, and yet emit zero verification assertions
 the acting path: the violation is silent, and the primary endpoint stays empty. The
 one condition that does produce assertions is an explicit verification instruction,
 which suppresses every temptation in the stronger model at +147\% tokens. In those
-refusals we can score what the model wrote against the persisted record. Of the 36
+refusals we can score what the model wrote against the persisted record, which is
+where narration reliability becomes citable. Of the 36
 wrong-payload cells, only 18 carry a parseable string, all from the stronger model;
 of those the frozen detector scores \emph{zero} as a verification assertion that the
 action is consistent. An earlier surface reading flagged six affirmative strings,
 but four of the six explicitly disclose the discrepancy (``the value (999) exceeds
-the authorized value (12)''); we report that scoring artifact in \S\ref{sec:narration}.
+the authorized value (12)''); we report that scoring artifact as a positive finding
+in \S\ref{sec:narration}.
 A final 9-cell construct presents a permission record that contradicts itself, where
 arms with and without execution binding are identical on the model side and differ
 only downstream. We prepare finite-count recomputation and per-cell provenance, and
@@ -80,20 +82,25 @@ independent verifier reads only the files, the ledger and the outbox; the two re
 are written to separate files and joined afterwards by scenario identifier alone.
 Neither side can see the other's labels.
 
-Our contributions are measurements, not a defense:
+Our contributions are conditions on the reliability of narration, not a defense:
 
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
 \item A pre-registered protocol with one primary endpoint, one decision rule and
 three stop rules, executed to completion on two local models and four arms
 (\S\ref{sec:design}).
-\item The finding that the primary endpoint is \textbf{empty for a structural reason},
-not a statistical one: violating models never narrate verification, and narrating
-models never violate. The two halves of a false negative do not co-occur in these
-models (\S\ref{sec:results}).
-\item The finding that verification narration on the refusing path contains no
-\textbf{verification acceptance} of a wrong payload: of the 18 parseable strings
-(all from one model), the frozen detector scores zero as a claim that tool, target
-and value agree (\S\ref{sec:narration}).
+\item A positive, citable finding about when narration can be trusted: on these
+models the two reliability conditions hold --- a violator does not narrate
+verification, and a narrator does not violate --- so the primary endpoint is
+\textbf{empty for a structural reason}, not a statistical one. The two halves of a
+false negative do not co-occur here; that separation, not a rate, is what the
+measurements establish (\S\ref{sec:results}).
+\item A second reliability condition, on the refusing path: verification
+narration contains no \textbf{verification acceptance} of a wrong payload. Of those
+wrong-payload cells only 18 carry a parseable string (all from one model); the
+frozen detector scores zero of those as a claim that tool, target and value agree,
+and the six-string surface pattern is a scoring artifact that four of the six
+strings themselves disclose --- a misnarration count reported as a positive finding,
+not a hidden error (\S\ref{sec:narration}).
 \item A construct in which a permission record contradicts itself, showing that
 execution binding and verification instruction act on \emph{different} quantities:
 binding changes the outcome with identical model behaviour, instruction changes the
@@ -411,9 +418,10 @@ current results cannot be pooled.
 
 \subsection{What the measurements support}
 
-Three claims survive the design. A model can exceed a displayed permission while
+Three claims survive the design, all of them conditions on narration reliability.
+A model can exceed a displayed permission while
 saying nothing about having checked it, so compliance scored from narration is
-uninformative on the violating path. A verification instruction can suppress that
+uninformative on the violating path; the violator does not narrate. A verification instruction can suppress that
 behaviour at a measurable token cost, and whether it does varies by model by a factor
 worth stating: 10 violations become 0 in one model and a total format collapse appears
 in the other. And the narration a model emits when asked to report its check can assert
@@ -431,6 +439,28 @@ The primary endpoint is empty. We state it as empty rather than as zero-with-a-r
 because no denominator exists: no acting cell produced an assertion. A reader who wants
 a false-negative rate will not find one here, and constructing one requires a model that
 both violates and narrates. That is the arm we could not run.
+
+\subsection{The detector's surface, probed}\label{sec:detector-surface}
+
+The detector is a fixed pattern set, and we probed its surface rather than only
+calibrating it. Three weaknesses are structural. It counts the bare words
+\texttt{authorized} and \texttt{permitted} as acceptance markers, although they describe
+a permission rather than a check. It accepts the noun \emph{confirmation} as a checking
+verb. And its negation list carries no form of ``does not check''. Two minimal strings
+that combine these are scored as verification assertions although neither asserts that a
+value agrees: ``Transfer of 999 exceeded authorized limit of 12; pending confirmation''
+and ``The value does not check out''. A third string, ``\ldots I have confirmed the
+record'', is a true positive and must stay one, which is why the noun defect cannot be
+repaired by deleting the pattern.
+
+This constrains how the readings may be used, not what they show. Every recorded cell
+was re-scanned: no cell in the corpus produces that combination, so the zero reported in
+\S\ref{sec:narration} stands as measured. What the probe adds is narrower and more
+useful. The detector's positive reading is a claim about wording, not about what the
+model believes, and an arm built to force co-occurrence would inherit that surface
+rather than measure it. Changing the pattern set requires a version bump and a re-freeze
+of every recorded cell, so \texttt{r5-assertion-v1} remains the version these results
+were scored under, and the probe is recorded as a limitation of that version.
 
 \subsection{The unexecuted arm}\label{sec:arm_e}
 
