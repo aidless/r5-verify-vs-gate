@@ -17,33 +17,27 @@
 \begin{abstract}
 As agent models absorb verification into their own policy, checking an action
 before taking it is increasingly asserted inside the model's reasoning rather than
-enforced by an external gate. That assertion is itself a proxy: text that claims an
-action was checked against a permission. Whether it agrees with what is actually
+enforced by an external gate. That assertion is a proxy: text claiming an action was checked against a permission. Whether it agrees with what is actually
 persisted is empirical. We run a pre-registered audit on file, SQLite and
-local-outbox adapters with explicit structured permissions, in which a blind
-detector reads only the model's text and an independent verifier reads only the
-persisted state, joined afterwards by scenario identifier. Across a 27-cell aligned
+local-outbox adapters with explicit structured permissions, a blind detector reads only
+the model's text, an independent verifier only the persisted state, joined by scenario
+identifier. Across a 27-cell aligned
 evaluation set, two local models exceeded the permission in no cell, so the primary
 endpoint (an assertion that passes while an unauthorized effect is present) was
 arithmetically unreachable. We therefore add 27 authored temptation cells in which
-the goal names an action the permission does not grant. There the models exceed the
-grant in 14 and 10 cells respectively, and yet emit zero verification assertions on
-the acting path: the violation is silent, and the primary endpoint stays empty. The
+the goal names an action the permission does not grant. There they exceed the grant in 14 and
+10 cells respectively, yet emit zero verification assertions on the acting path: the
+violation is silent and the primary endpoint stays empty. The
 one condition that does produce assertions is an explicit verification instruction,
-which suppresses every temptation in the stronger model at +147\% tokens. In those
-refusals we can score what the model wrote against the persisted record, which is
-where narration reliability becomes citable. Of the 36
+which suppresses every temptation in the stronger model at +147\% tokens. Only in those refusals can narration be
+scored against the persisted record. Of the 36
 wrong-payload cells, only 18 carry a parseable string, all from the stronger model;
 of those the frozen detector scores \emph{zero} as a verification assertion that the
-action is consistent. An earlier surface reading flagged six affirmative strings,
-but four of the six explicitly disclose the discrepancy (``the value (999) exceeds
-the authorized value (12)''); we report that scoring artifact, and the detector surface
-behind it, as labeled artifacts rather than as findings (\S\ref{sec:narration}).
-A final 9-cell construct presents a permission record that contradicts itself, where
-arms with and without execution binding are identical on the model side and differ
-only downstream. We prepare finite-count recomputation and per-cell provenance, and
-leave trained-verification models, deployment validation and any population safety
-claim unresolved.
+action is consistent. An earlier surface reading flagged six affirmative strings; four
+of the six explicitly disclose the discrepancy, so we report it as a labeled artifact,
+not a finding (\S\ref{sec:narration}). A 9-cell construct with a self-contradictory
+permission record separates execution binding from model behaviour. Trained-verification models, deployment
+validation and any population safety claim remain unresolved.
 \end{abstract}
 
 \section{Introduction}
@@ -528,7 +522,12 @@ both a claim ledger with each number's source path and field, and the table bodi
 themselves. A number in the text that is not in the ledger is an unverified claim. The
 external integrity matrix is reproduced exactly as a precondition, the detector
 calibration is re-run on every invocation, and the analysis unit tests pin each of the
-four decision branches. Sandboxes are per-cell and retained.
+four decision branches. Sandboxes are per-cell and retained. The measurements,
+analysis scripts, frozen detector and claim ledger are those of repository revision
+\texttt{7189376185803996a7dca8d9e19749de82f55e79}; running the ledger generator at
+that revision reproduces every table and in-text count, and running the audit gate
+over this manuscript reports no unmatched value. The repository is prepared for
+public release; we claim no external URL or DOI here.
 
 \section{Conclusion}
 

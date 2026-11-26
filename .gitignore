@@ -25,3 +25,8 @@ paper/main.log
 
 # Pre-revision backups: kept on disk for rollback, never tracked
 *.bak-*
+# build variant: anonymized TMLR submission copy (regenerate with cp -r paper paper-anon)
+paper-anon/
+# arxiv package check scratch
+paper/.arxiv-check/
+.arxiv-check/
