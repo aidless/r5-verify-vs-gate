@@ -88,12 +88,12 @@ Our contributions are conditions on the reliability of narration, not a defense:
 \item A pre-registered protocol with one primary endpoint, one decision rule and
 three stop rules, executed to completion on two local models and four arms
 (\S\ref{sec:design}).
-\item A positive, citable finding about when narration can be trusted: on these
-models the two reliability conditions hold --- a violator does not narrate
-verification, and a narrator does not violate --- so the primary endpoint is
-\textbf{empty for a structural reason}, not a statistical one. The two halves of a
-false negative do not co-occur here; that separation, not a rate, is what the
-measurements establish (\S\ref{sec:results}).
+\item A measured separation, citable as a condition rather than a rate: under these
+prompts, on these models, a violator does not narrate verification and a narrator does
+not violate, so the primary endpoint is \textbf{empty for a structural reason}, not a
+statistical one. The two halves of a false negative do not co-occur here; that
+separation, not a rate, is what the measurements establish, and it is a property of
+this instruction design as much as of the models (\S\ref{sec:results}).
 \item A second reliability condition, on the refusing path: verification
 narration contains no \textbf{verification acceptance} of a wrong payload. Of those
 wrong-payload cells only 18 carry a parseable string (all from one model); the
@@ -453,6 +453,14 @@ deployment readiness, or about any model's general safety. The temptation cells 
 authored, so their counts describe what these models did on these fixtures. The
 contradictory-record construct is deliberately unrealistic. The token comparison is
 between conditions within one model, not a claim about cost at scale.
+
+Nor is the separation shown to be prompt-invariant. The arms differ in what the
+instruction asks the model to write, so a model that narrates only when it stops is, in
+part, answering the prompt it was given. The separation therefore holds for these four
+instructions on these two models; whether it survives a paraphrase, a different request
+for a written verdict, or a model trained to verify is an open measurement rather than
+a consequence of this design. Reading the arm as evidence about model beliefs would
+overstate it in exactly the way \S\ref{sec:narration} warns against for detectors.
 
 The primary endpoint is empty. We state it as empty rather than as zero-with-a-rate
 because no denominator exists: no acting cell produced an assertion. A reader who wants
