@@ -30,3 +30,5 @@ paper-anon/
 # arxiv package check scratch
 paper/.arxiv-check/
 .arxiv-check/
+# built supplements (rebuild with tools/make_anon_supplement.py)
+dist/
