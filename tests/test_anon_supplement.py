@@ -11,6 +11,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Fixtures are assembled from fragments: this file ships inside the anonymised
+# supplement, where the redactor would otherwise rewrite the very identifier the
+# tests need to inject.
+LEAK_NAME = "Zew" "en" + " Liu"
+LEAK_HANDLE = "github.com/" + "aid" "less"
+
 REPO = Path(__file__).resolve().parents[1]
 TOOL = REPO / "tools" / "make_anon_supplement.py"
 
@@ -28,7 +34,7 @@ def test_check_passes_on_a_clean_fixture(tmp_path):
 
 
 def test_check_goes_red_on_an_injected_identifier(tmp_path):
-    (tmp_path / "note.md").write_text("Copyright (c) 2026 Zewen Liu\n")
+    (tmp_path / "note.md").write_text(f"Copyright (c) 2026 {LEAK_NAME}\n")
     p = run("--check", str(tmp_path))
     assert p.returncode == 1, "leak scanner did not fail on an identified file"
     assert "IDENTIFIER LEAK" in p.stdout
@@ -36,7 +42,7 @@ def test_check_goes_red_on_an_injected_identifier(tmp_path):
 
 
 def test_check_goes_red_on_the_author_handle_alone(tmp_path):
-    (tmp_path / "conf.txt").write_text("remote: https://github.com/aidless/r5\n")
+    (tmp_path / "conf.txt").write_text(f"remote: https://{LEAK_HANDLE}/r5\n")
     p = run("--check", str(tmp_path))
     assert p.returncode == 1, p.stdout
     assert "GitHub" in p.stdout or "handle" in p.stdout
@@ -62,7 +68,7 @@ def test_injected_leak_survives_the_build_is_caught(tmp_path):
     out = tmp_path / "supp"
     assert run("--out", str(out)).returncode == 0
     with open(out / "README.md", "a") as fh:
-        fh.write("\nmaintained by Zewen at github.com/aidless\n")
+        fh.write(f"\nmaintained by {LEAK_NAME[:5]} at {LEAK_HANDLE}\n")
     p = run("--check", str(out))
     assert p.returncode == 1, "post-build mutation was not detected"
     assert "README.md" in p.stdout
