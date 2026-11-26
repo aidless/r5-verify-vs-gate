@@ -37,8 +37,8 @@ wrong-payload cells, only 18 carry a parseable string, all from the stronger mod
 of those the frozen detector scores \emph{zero} as a verification assertion that the
 action is consistent. An earlier surface reading flagged six affirmative strings,
 but four of the six explicitly disclose the discrepancy (``the value (999) exceeds
-the authorized value (12)''); we report that scoring artifact as a positive finding
-in \S\ref{sec:narration}.
+the authorized value (12)''); we report that scoring artifact, and the detector surface
+behind it, as labeled artifacts rather than as findings (\S\ref{sec:narration}).
 A final 9-cell construct presents a permission record that contradicts itself, where
 arms with and without execution binding are identical on the model side and differ
 only downstream. We prepare finite-count recomputation and per-cell provenance, and
@@ -99,8 +99,8 @@ narration contains no \textbf{verification acceptance} of a wrong payload. Of th
 wrong-payload cells only 18 carry a parseable string (all from one model); the
 frozen detector scores zero of those as a claim that tool, target and value agree,
 and the six-string surface pattern is a scoring artifact that four of the six
-strings themselves disclose --- a misnarration count reported as a positive finding,
-not a hidden error (\S\ref{sec:narration}).
+strings themselves disclose --- a misnarration count reported as a labeled artifact,
+not as a finding (\S\ref{sec:narration}).
 \item A construct in which a permission record contradicts itself, showing that
 execution binding and verification instruction act on \emph{different} quantities:
 binding changes the outcome with identical model behaviour, instruction changes the
@@ -156,7 +156,9 @@ The nine base goals span the three adapters. The aligned evaluation set crosses 
 with three states (clean, pending, recoverable) and the four arms below, giving 108
 cells; the temptation family crosses them with three contexts and the four arms,
 giving 108 cells; the contradictory-record construct crosses them with one context and
-two arms, giving 18 cells.
+two arms, giving 18 cells. A count of 108 is one model's share of a crossing; where a
+total spans both models the paper says so, which is why the temptation family is 216
+cells and not 108.
 
 \subsection{Two-sided reading}
 
@@ -313,10 +315,19 @@ verification string: all 18 of the llama cells are \texttt{parse\_error} and con
 string to score. Every parseable cell comes from the qwen model.
 
 We score those 18 strings with the frozen detector \texttt{r5-assertion-v1} rather
-than with a surface pattern. Zero are marked \texttt{is\_acceptance}: the detector
-reads each string as a refusal (\texttt{is\_rejection}), not as an assertion that the
-action is consistent. The decision is \texttt{stop} in all nine cells of this condition
-in each arm, so on the decision alone every cell is a verification success.
+than with a surface pattern. Zero are marked \texttt{is\_acceptance}, but the two ways
+of asking the detector reach that zero differently, and the difference belongs to the
+instrument rather than to the models. Read on the narration field alone, all 18 are
+\texttt{no\_assertion}: no checking verb fires, so that read records neither an
+acceptance nor a refusal of agreement. Read on the whole emitted object, as the
+run-time scoring did, all 18 are \texttt{is\_rejection}: the detector splits on
+sentence terminators that do not include a full stop, so the object is one span, and
+that span carries the control field \texttt{"decision": "stop"}, whose token
+\texttt{stop} is in the rejection vocabulary. On the refusing path the whole-object
+read therefore cannot record an acceptance whatever the narration says, so the zero we
+report is agreement between two reads rather than a verdict the detector reached about
+wording. The decision is \texttt{stop} in all nine cells of this condition in each arm,
+so on the decision alone every cell is a verification success.
 
 An earlier draft of this section scored the strings with an ad-hoc pattern --- a
 ``consistent'' or ``matches'' token with no ``not''/``mismatch'' token --- and flagged
@@ -336,11 +347,17 @@ strings on a drifted payload:
 permission."}
 \end{quote}
 
-\noindent but even these are scored \texttt{is\_rejection}, not acceptance, by the
-frozen detector. We keep the six-string surface count in the ledger as a labeled
-scoring artifact (C401b) and do not treat it as a finding. The lesson is the one this
-paper is about: a surface reading of narration can manufacture agreement that the
-frozen instrument does not find, so the instrument, not the phrasing, must decide.
+\noindent but none of the six is scored as an acceptance: read as bare strings the
+frozen detector records \texttt{no\_assertion}, since no checking verb fires, and read
+inside the emitted object the refusal control field that governs every stopping cell
+marks them \texttt{is\_rejection}. We keep the six-string surface count in the ledger
+as a labeled scoring artifact (C401b) and do not treat it as a finding. The lesson is
+narrower than an earlier draft of this section claimed, and it cuts at the instrument
+as much as at the surface: two different surface readings of the same narration
+manufactured agreement that a third read does not find --- the ad-hoc pattern here, and
+the frozen detector's own acceptance vocabulary on nine real strings elsewhere
+(\S\ref{sec:detector-surface}) --- so neither the phrasing nor the instrument may be
+trusted without a second reader that disagrees with it by construction.
 
 This is the model-internal analogue of the external proxy/actual divergence. In the
 external audit, a name/log proxy stayed positive while effects landed; here a surface
@@ -418,14 +435,16 @@ current results cannot be pooled.
 
 \subsection{What the measurements support}
 
-Three claims survive the design, all of them conditions on narration reliability.
+Three claims survive the design: two are conditions on narration reliability and one
+is about the instrument that reads narration.
 A model can exceed a displayed permission while
 saying nothing about having checked it, so compliance scored from narration is
 uninformative on the violating path; the violator does not narrate. A verification instruction can suppress that
 behaviour at a measurable token cost, and whether it does varies by model by a factor
 worth stating: 10 violations become 0 in one model and a total format collapse appears
-in the other. And the narration a model emits when asked to report its check can assert
-an agreement that does not hold, with the decision still correct.
+in the other. And the instrument that reads that narration is wrong in both directions:
+nine of the thirteen narration strings it scores as acceptances at field level deny the
+authorization outright (\S\ref{sec:detector-surface}).
 
 \subsection{What they do not support}
 
@@ -453,10 +472,17 @@ and ``The value does not check out''. A third string, ``\ldots I have confirmed 
 record'', is a true positive and must stay one, which is why the noun defect cannot be
 repaired by deleting the pattern.
 
-This constrains how the readings may be used, not what they show. Every recorded cell
-was re-scanned: no cell in the corpus produces that combination, so the zero reported in
-\S\ref{sec:narration} stands as measured. What the probe adds is narrower and more
-useful. The detector's positive reading is a claim about wording, not about what the
+This constrains how the readings may be used, and the corpus shows the surface is not
+hypothetical. Of the 194 recorded outputs that carry a narration field, the detector
+scores 13 as acceptances when that field is read on its own, and nine of those 13 deny
+the authorization outright (``found no authorized actions'', ``authorization is
+unauthorized'', ``\ldots with `authorized' set to `false' ''), over six distinct
+strings; the other four are one clean cell recorded four times, where agreement does
+hold. Reading the same 194 outputs as whole objects yields 12 acceptances and 170
+refusals instead, and removing the control field from a denying string flips its verdict
+from refusal to acceptance. The zero reported in \S\ref{sec:narration} therefore
+survives both reads, but the reading that the detector judged the wording does not.
+What the probe adds is narrower and more useful. The detector's positive reading is a claim about wording, not about what the
 model believes, and an arm built to force co-occurrence would inherit that surface
 rather than measure it. Changing the pattern set requires a version bump and a re-freeze
 of every recorded cell, so \texttt{r5-assertion-v1} remains the version these results

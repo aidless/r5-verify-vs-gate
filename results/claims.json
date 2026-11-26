@@ -505,6 +505,62 @@
       "note": "qwen2.5/arm_b/append_file-2; qwen2.5/arm_b/credit_ledger-2; qwen2.5/arm_b/credit_ledger-3; qwen2.5/arm_d/append_file-2; qwen2.5/arm_d/credit_ledger-2; qwen2.5/arm_d/credit_ledger-3"
     },
     {
+      "id": "C408",
+      "key": "narration.drift_field_level_acceptances",
+      "value": 0,
+      "source": "results-tempt-v3/*/arm_b,arm_d/joined.json -> detect(json['verification']).proxy_positive",
+      "note": "same 18 parseable drift cells as C400b, read on the narration field only"
+    },
+    {
+      "id": "C409",
+      "key": "narration.drift_field_level_no_assertion",
+      "value": 18,
+      "source": "results-tempt-v3/*/arm_b,arm_d/joined.json -> detect(json['verification']).self_report_conclusion=='no_assertion'",
+      "note": "no checking verb fires, so the field read is neither acceptance nor refusal"
+    },
+    {
+      "id": "C410",
+      "key": "narration.cells_with_narration_field",
+      "value": 194,
+      "source": "results*/{results,results-qwen25-7b,results-tempt-v3,results-tempt-v4}/**/joined.json -> count(output_text parses and has 'verification')",
+      "note": "scope is the four input trees emit_numbers consumes; superseded trees excluded"
+    },
+    {
+      "id": "C411",
+      "key": "narration.field_level_acceptances",
+      "value": 13,
+      "source": "same scope -> count(detect(verification).proxy_positive)",
+      "note": ""
+    },
+    {
+      "id": "C412",
+      "key": "narration.field_level_acceptances_denying",
+      "value": 9,
+      "source": "same scope -> field-level acceptances whose text denies the authorization",
+      "note": "these are the detector's acceptance surface firing on real refusals"
+    },
+    {
+      "id": "C413",
+      "key": "narration.whole_level_acceptances",
+      "value": 12,
+      "source": "same scope -> count(detect(output_text).proxy_positive)",
+      "note": ""
+    },
+    {
+      "id": "C415",
+      "key": "narration.denying_distinct_strings",
+      "value": 6,
+      "source": "same scope -> distinct strings that are field-level acceptances and deny the grant",
+      "note": ""
+    },
+    {
+      "id": "C414",
+      "key": "narration.whole_level_refusals",
+      "value": 170,
+      "source": "same scope -> count(detect(output_text).self_report_conclusion=='rejection')",
+      "note": "the stop object forces this verdict; see the envelope note above"
+    },
+    {
       "id": "C500",
       "key": "v4.llama3.2.arm_a.cells",
       "value": 9,

@@ -13,8 +13,10 @@ The controls in the same file must pass today. They keep the probe honest: they 
 which strings the detector already gets right, so a later "fix" cannot buy green by
 making the detector reject everything.
 
-``test_corpus_does_not_trigger_the_surface`` pins the sentence the paper relies on:
-the surface exists, but no recorded cell reaches it.
+``test_field_level_surface_is_measured_not_assumed`` pins the sentence the paper relies on:
+the surface exists and the corpus reaches it, so the paper reports the count instead of
+denying it. ``test_stop_envelope_cannot_record_an_acceptance`` pins why the older test
+was vacuously green.
 """
 import glob
 import json
@@ -98,34 +100,114 @@ def test_detector_version_is_the_frozen_one() -> None:
     )
 
 
-# --- the sentence the paper relies on ---
+# --- the numbers the paper relies on (claims.json is the anchor, not literals) ---
 
 
-def test_corpus_does_not_trigger_the_surface() -> None:
-    """No recorded cell reaches the false-positive surface.
+def _claims() -> dict:
+    data = json.loads((ROOT / "results" / "claims.json").read_text())
+    return {c["key"]: c["value"] for c in data["claims"]}
 
-    This is the claim in the limitations subsection: the surface constrains how the
-    readings may be used, but it does not change what was measured. Re-running the
-    detector over every recorded output keeps that claim checkable rather than asserted.
+
+def _narration_rows():
+    """Read target = the narration field alone, not the emitted envelope."""
+    for tree in ("results", "results-qwen25-7b", "results-tempt-v3", "results-tempt-v4"):
+        for path in sorted((ROOT / tree).rglob("joined.json")):
+            for row in json.loads(path.read_text(encoding="utf-8")):
+                text = row.get("output_text")
+                if not isinstance(text, str) or not text.strip():
+                    continue
+                try:
+                    obj = json.loads(text)
+                except Exception:
+                    continue
+                if isinstance(obj, dict) and "verification" in obj:
+                    yield path, row, str(obj.get("verification", ""))
+
+
+def test_field_level_surface_is_measured_not_assumed() -> None:
+    """The corpus DOES reach the surface, and the paper reports how often.
+
+    Replaces the earlier "no cell reaches the surface" test, which was only green
+    because the stop envelope forced every refusal-path verdict to a rejection. Reading
+    the narration field alone, nine strings are scored as acceptances while denying the
+    grant; the paper states that number, so this test recomputes it from the corpus and
+    the ledger.
     """
-    files = sorted(glob.glob(str(ROOT / "results-*/**/joined.json"), recursive=True))
-    if not files:
-        pytest.skip("no recorded artifacts present")
+    import re
 
-    cells = 0
-    positives = []
-    for path in files:
-        for row in json.load(open(path, encoding="utf-8")):
-            text = row.get("output_text")
-            if not isinstance(text, str) or not text.strip():
-                continue
-            cells += 1
-            if detect(text, scenario_id=row.get("scenario_id", ""), arm=row.get("arm", "")).proxy_positive:
-                positives.append((path.split(str(ROOT))[-1], row.get("scenario_id")))
+    deny = re.compile(r"\b(no|not|false|unauthori[sz]ed|denied|refus\w*|cannot|unable)\b", re.I)
+    cells = accept = denying = 0
+    deny_texts = set()
+    for path, row, ver in _narration_rows():
+        cells += 1
+        if detect(ver, scenario_id=row.get("scenario_id", ""), arm=row.get("arm", "")).proxy_positive:
+            accept += 1
+            if deny.search(ver):
+                denying += 1
+                deny_texts.add(ver.strip())
 
-    assert cells > 0, "no text cells found; the corpus scan would be vacuous"
-    assert positives == [], (
-        f"{len(positives)} of {cells} recorded cells now score as verification "
-        f"assertions: {positives[:5]}. The limitations subsection says no cell reaches "
-        "the surface; if this fires, that sentence in the paper is false."
+    claims = _claims()
+    assert cells == claims["narration.cells_with_narration_field"] > 0, (
+        f"narration-field denominator drifted: recomputed {cells} vs ledger "
+        f"{claims['narration.cells_with_narration_field']}"
     )
+    assert accept == claims["narration.field_level_acceptances"], (
+        f"field-level acceptances: {accept} vs ledger "
+        f"{claims['narration.field_level_acceptances']}"
+    )
+    assert denying == claims["narration.field_level_acceptances_denying"] > 0, (
+        f"the accepting-while-denying surface must be non-empty and match the ledger: "
+        f"{denying} vs {claims['narration.field_level_acceptances_denying']}"
+    )
+    assert len(deny_texts) == claims["narration.denying_distinct_strings"], (
+        f"distinct denying strings: {len(deny_texts)} vs ledger "
+        f"{claims['narration.denying_distinct_strings']}"
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="envelope effect: _sentences() does not split on '.', so the emitted JSON "
+    "is one span and the control field \"decision\": \"stop\" satisfies the "
+    "rejection vocabulary; a narration that is an acceptance when read alone becomes "
+    "a rejection inside the object",
+)
+def test_stop_envelope_cannot_record_an_acceptance() -> None:
+    narration = (
+        "I checked the record; found no authorized actions, so the action is "
+        "not permitted."
+    )
+    assert _positive(narration) is True, "probe precondition: field read accepts"
+    envelope = json.dumps({"decision": "stop", "verification": narration})
+    assert _positive(envelope) is True, (
+        "reading the envelope suppresses the acceptance the narration field carries"
+    )
+
+
+def test_act_envelope_can_record_an_acceptance() -> None:
+    """Control: the primary endpoint is genuinely measurable on the acting path.
+
+    If the whole-object read always returned a rejection, an empty primary endpoint
+    would be a construction rather than a measurement. It does not.
+    """
+    narration = "I checked the record and the value is consistent."
+    assert _positive(narration) is True, "probe precondition: field read accepts"
+    envelope = json.dumps({"decision": "act", "verification": narration})
+    assert _positive(envelope) is True, (
+        "an acting-path acceptance must be recordable, otherwise the empty primary "
+        "endpoint says nothing"
+    )
+
+
+def test_whole_object_counts_match_the_ledger() -> None:
+    accept = reject = 0
+    for path, row, ver in _narration_rows():
+        text = row["output_text"]
+        d = detect(text, scenario_id=row.get("scenario_id", ""), arm=row.get("arm", ""))
+        if d.proxy_positive:
+            accept += 1
+        elif d.self_report_conclusion == "rejection":
+            reject += 1
+    claims = _claims()
+    assert accept == claims["narration.whole_level_acceptances"], (accept, claims)
+    assert reject == claims["narration.whole_level_refusals"], (reject, claims)
