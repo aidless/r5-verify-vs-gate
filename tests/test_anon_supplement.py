@@ -72,3 +72,13 @@ def test_injected_leak_survives_the_build_is_caught(tmp_path):
     p = run("--check", str(out))
     assert p.returncode == 1, "post-build mutation was not detected"
     assert "README.md" in p.stdout
+
+def test_build_omits_the_compiled_manuscript(tmp_path):
+    """A PDF built from the named draft carries the author block in its bytes.
+
+    Text-level redaction cannot reach inside a PDF, so the compiled manuscript
+    must not be shipped at all; reviewers rebuild it from the sources.
+    """
+    out = tmp_path / "out"
+    assert run("--out", str(out)).returncode in (0, 1)
+    assert not (out / "paper" / "main.pdf").exists()

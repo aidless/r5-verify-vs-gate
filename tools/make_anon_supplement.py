@@ -64,7 +64,12 @@ IDENTIFIERS = [
 ]
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".arxiv-check", "paper-anon"}
-SKIP_SUFFIXES = (".pyc", ".pyo", ".aux", ".out", ".fls", ".fdb_latexmk", ".synctex.gz")
+SKIP_SUFFIXES = (".pyc", ".pyo", ".aux", ".out", ".fls", ".fdb_latexmk",
+                  ".synctex.gz", ".blg")
+# The compiled manuscript is a build artefact, and a PDF built from the named
+# draft carries the author block inside the file, where a text-level redaction
+# of the sources cannot reach it.  Reviewers rebuild it themselves.
+SKIP_PATHS = ("paper/main.pdf",)
 
 
 def tracked_files(root: Path) -> list[str]:
@@ -88,7 +93,7 @@ def tracked_files(root: Path) -> list[str]:
         rel = path.relative_to(root)
         if any(part in SKIP_DIRS for part in rel.parts):
             continue
-        if str(rel).endswith(SKIP_SUFFIXES) or ".bak-" in str(rel):
+        if str(rel) in SKIP_PATHS or str(rel).endswith(SKIP_SUFFIXES) or ".bak-" in str(rel):
             continue
         found.append(str(rel))
     return found
@@ -147,7 +152,7 @@ def build(root: Path, out: Path) -> int:
             continue
         if any(part in SKIP_DIRS for part in Path(rel).parts):
             continue
-        if rel.endswith(SKIP_SUFFIXES) or ".bak-" in rel:
+        if rel in SKIP_PATHS or rel.endswith(SKIP_SUFFIXES) or ".bak-" in rel:
             continue
         dst = out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
