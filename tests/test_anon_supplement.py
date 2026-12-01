@@ -82,3 +82,23 @@ def test_build_omits_the_compiled_manuscript(tmp_path):
     out = tmp_path / "out"
     assert run("--out", str(out)).returncode in (0, 1)
     assert not (out / "paper" / "main.pdf").exists()
+
+
+def test_check_ignores_git_metadata_in_a_checkout(tmp_path):
+    """--check also runs on the author's checkout, where .git/ holds the handle.
+
+    Before this, `python3 tools/make_anon_supplement.py --check .` from the repo
+    reported 127 findings, all of them in .git/config and .git/logs/HEAD, and the
+    reviewer-facing signal ("clean, 0 findings") was drowned out.  Git metadata is
+    never shipped: build() skips it, and the packaged tree has no .git member.
+    """
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text(
+        f'[user]\n\tname = {LEAK_NAME}\n\tgithub = {LEAK_HANDLE}\n')
+    (tmp_path / ".git" / "logs").mkdir()
+    (tmp_path / ".git" / "logs" / "HEAD").write_text(f"commit {LEAK_HANDLE}\n")
+    (tmp_path / "paper").mkdir()
+    (tmp_path / "paper" / "main.tex").write_text("\\title{Anonymous}\n")
+    p = run("--check", str(tmp_path))
+    assert p.returncode == 0, "scan flagged .git metadata it would never ship"
+    assert "clean" in p.stdout

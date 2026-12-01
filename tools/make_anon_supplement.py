@@ -133,6 +133,13 @@ def scan(root: Path) -> list[str]:
     for path in sorted(root.rglob("*")):
         if not path.is_file() or not is_text(path):
             continue
+        rel = path.relative_to(root)
+        # --check is run on the working tree too (not only on an unpacked
+        # supplement).  .git/config and .git/logs/HEAD carry the author handle;
+        # they are repository metadata, never shipped files.  Without this the
+        # author-side check reports 127 findings and the real signal is lost.
+        if any(part in SKIP_DIRS for part in rel.parts):
+            continue
         text = path.read_text(errors="ignore")
         for pattern, label in IDENTIFIERS:
             for m in re.finditer(pattern, text):
