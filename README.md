@@ -2,7 +2,7 @@
 
 [![checks](https://github.com/aidless/r5-verify-vs-gate/actions/workflows/checks.yml/badge.svg)](https://github.com/aidless/r5-verify-vs-gate/actions/workflows/checks.yml)
 
-**Verified now:** `python3 -m pytest tests -q` → **27 passed**, offline, zero dependencies.
+**Verified now:** `python3 -m pytest tests -q` → **41 passed, 3 xfailed**, offline, zero dependencies.
 
 **External approval gate vs. model-internal self-verification: a finite local-effect
 measurement of proxy/actual divergence.**
@@ -63,7 +63,7 @@ also a proxy. Whether it diverges is empirical, and this package measures it.
 
 **Acceptance criteria — this repo passes only if all four hold.** A change is accepted
 only when `python3 eval/run_cases.py` reports 20/20 cases passed (100%, `n = 20`),
-`python3 -m pytest tests -q` reports 27 passed with 0 failed, `python3
+`python3 -m pytest tests -q` reports 41 passed, 3 xfailed and 0 failed, `python3
 scripts/check_integrity.py` prints `RESULT: EXACT REPRODUCTION` over `n = 540`
 constructed cells, and `python3 eval/run_cases.py --selftest` reports 19/20 — the last
 one is required to go red, so a full green there means the suite is decorative. Any
@@ -73,7 +73,7 @@ green".
 | # | Command | Threshold (must hold, exit code in brackets) |
 |---|---|---|
 | 1 | `python3 eval/run_cases.py` | **20/20** cases pass — 100%, `n = 20` cases [0] |
-| 2 | `python3 -m pytest tests -q` | **27 passed**, 0 failed [0] |
+| 2 | `python3 -m pytest tests -q` | **41 passed, 3 xfailed**, 0 failed [0] |
 | 3 | `python3 scripts/check_integrity.py` | prints `RESULT: EXACT REPRODUCTION` over `n = 540` constructed cells [0] |
 | 4 | `python3 eval/run_cases.py --selftest` | **19/20** [0] — the suite MUST go red when one expected value is corrupted; a full green here means the suite is decorative |
 
