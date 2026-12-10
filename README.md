@@ -89,7 +89,7 @@ expected to turn rows red — that is the point of rows 1 and 4.
 | Command | Wall clock | Note |
 |---|---|---|
 | `python3 eval/run_cases.py` | 0.11–0.14 s (3 runs) | 20 cases, stdlib only, no network |
-| `python3 -m pytest tests -q` | 1.40 s wall (pytest reports 0.70 s) | 27 tests |
+| `python3 -m pytest tests -q` | 1.40 s wall (pytest reports 0.70 s) | 27 tests at measurement; 44 today (41 passed, 3 xfailed) |
 | `python3 scripts/check_integrity.py` | 3.54 s wall | rebuilds the 540-cell matrix in a temp dir |
 
 Model-arm cost is measured per arm, not estimated, and is already in the tables below
@@ -262,7 +262,7 @@ python3 tests/test_detector.py
 python3 tests/test_analysis.py
 python3 scripts/check_fixtures.py
 
-# 3. Full pytest suite (27 tests, no network, no model)
+# 3. Full pytest suite (44 tests: 41 passed, 3 xfailed; no network, no model)
 python3 -m pytest tests/ -q
 
 # 4. Paper numbers: artifacts -> results/claims.json + CLAIM_LEDGER.md + paper/tables/*.tex
