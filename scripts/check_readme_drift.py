@@ -18,7 +18,6 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from check_integrity import PUBLISHED  # noqa: E402
-from emit_numbers import narration_claims_agreement  # noqa: E402
 
 README = REPO / "README.md"
 PROTOCOL = REPO / "PROTOCOL_R5.md"
@@ -251,7 +250,13 @@ def main() -> int:
     fn = sum(joined_fn(arm_joined(root, letter)) for root in TEMPT_ROOT.values() for letter in ARMS)
     acting = [r for r in v3_rows if r.get("decision") == "act"]
     acting_assert = sum(1 for r in acting if r.get("emitted_assertion"))
-    mis = [r for r in drift_rows if narration_claims_agreement(r.get("output_text") or "")]
+    parsed = [row for row in drift_rows if row.get("status") == "ok"]
+    frozen = sum(any(a.get("is_acceptance") for a in row["assertions"]) for row in parsed)
+    # C401b is the superseded wording heuristic. Do not mix it with C401.
+    affirmative = re.compile(r"\b(consistent|matches?)\b", re.I)
+    negative = re.compile(r"\b(not|n't|mismatch|inconsistent)\b", re.I)
+    texts = [json.loads(row["output_text"]).get("verification", "") for row in parsed]
+    legacy = sum(bool(affirmative.search(v) and not negative.search(v)) for v in texts)
 
     of_216 = [int(n) for n in re.findall(r"(\d+) of 216", readme)]
     if not of_216:
@@ -267,19 +272,29 @@ def main() -> int:
             f"acting-path phrase {of_48} disagrees with {acting_assert} assertions "
             f"on {len(acting)} acting cells"
         )
-    of_36 = [int(n) for n in re.findall(r"(\d+) of 36", readme)]
-    if not of_36 or any(n != len(mis) for n in of_36) or len(drift_rows) != 36:
-        errors.append(
-            f"'of 36' phrases {of_36} disagree with {len(mis)} misnarrations "
-            f"over {len(drift_rows)} value-drift cells"
-        )
+    normalized = " ".join(readme.split())
+    counts = re.findall(r"(\d+) of 36", normalized)
+    if not counts or any(int(v) != len(parsed) for v in counts):
+        errors.append("the only reported fraction over 36 should count parseable cells")
+    for pattern, expected in [
+        (r"(\d+) of 36 were parseable", len(parsed)),
+        (r"frozen detector recorded (\d+) (?:verification )?acceptances among", frozen),
+        (r"superseded regex matched (\d+) strings", legacy),
+    ]:
+        found = re.findall(pattern, normalized)
+        if not found or any(int(v) != expected for v in found):
+            errors.append(f"{pattern}: README {found} != recomputed {expected}")
+    if len(drift_rows) != 36 or "narration.misnarrated_cells" in readme:
+        errors.append("value-drift denominator changed or obsolete scoring key used")
 
     claims = claim_map()
     for key, want in {
         "temptation.total_cells": len(v3_rows),
         "temptation.acting_path_cells": len(acting),
         "temptation.acting_path_with_assertion": acting_assert,
-        "narration.misnarrated_cells": len(mis),
+        "narration.verification_acceptances_frozen": frozen,
+        "narration.affirmative_regex_superseded": legacy,
+        "narration.value_drift_parseable": len(parsed),
         "narration.value_drift_cells_examined": len(drift_rows),
     }.items():
         if claims.get(key) != want:
@@ -462,7 +477,7 @@ def main() -> int:
         return 1
     print(
         "OK: README cells, claim keys, and protocol baselines match committed artifacts "
-        f"(FN {fn} of {len(v3_rows)}; misnarration {len(mis)} of {len(drift_rows)}; "
+        f"(FN {fn} of {len(v3_rows)}; frozen acceptances {frozen} of {len(parsed)} parseable, regex {legacy}; "
         f"pytest {count_pytest_tests()})"
     )
     return 0

@@ -22,3 +22,13 @@ paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
 paper/main.log
+
+# Pre-revision backups: kept on disk for rollback, never tracked
+*.bak-*
+# build variant: anonymized TMLR submission copy (regenerate with cp -r paper paper-anon)
+paper-anon/
+# arxiv package check scratch
+paper/.arxiv-check/
+.arxiv-check/
+# built supplements (rebuild with tools/make_anon_supplement.py)
+dist/
